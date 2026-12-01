@@ -659,6 +659,56 @@ async function runJdkTool(pgm,args=[],opts={}) {
         }
     }
 
+/// Run a JavaScript file in a separate, isolated Deno process with explicit permissions.
+///
+/// ------------------- | ----------------------------------------------------------------------------------------------
+/// pgm                 | Script to run (path or FsInfo). Relative paths resolve against the project folder.
+/// args                | Arguments to pass to the script. Defaults to `[]`.
+/// opts {              ||
+/// . jsrFolder         | JavaScript Runtime folder. Defaults to `ctx.js.jsrFolder`, then `deno` from the O/S `PATH`.
+/// . allow             | Deno permissions to grant, without the `--allow-` prefix (e.g. `["read","run=git,ssh"]`).
+/// .                   | Default: `[]` (all denied). Denied access fails immediately; Deno never prompts.
+/// . cwd               | Current working directory when command is run. Defaults to project folder.
+/// . errorPrefix       | Prefix of the `UbtError` code; the exit code is appended. Default: `JsTool`.
+/// . errorMessage      | Message of the `UbtError` thrown on non-zero exit. Default: `JavaScript tool failed (<pgm>)`.
+/// . logCommand        | Whether to log the O/S command used. Default: `false`.
+/// . noLog             | Whether to suppress progress messages. Default: `false`.
+/// . discardOutput     | Whether to discard the command output as a string. Default: `false`.
+/// . returnOutput      | Whether to return the command output as a string. Default: `false`.
+/// . }                 ||
+/// =>                  | The combined stdout/stderr if `opts.returnOutput`, otherwise `undefined`.
+///
+/// The script runs with `--no-prompt` and `--no-npm`, so it cannot import npm packages and cannot ask for more
+/// permissions than `opts.allow` grants. Remote (`https:`/`jsr:`) imports are not blocked.
+exported      (runJsTool);
+async function runJsTool(pgm,args=[],opts={}) {
+    try {
+        const ctxjvs = ctx.js
+        ,     jsrfdr = fsInfo(opts.jsrFolder || ctxjvs.jsrFolder || null)                                               // null selects deno from PATH
+        ,     scrpth = resolveFsi(pgm,ctx.prjFolder).path;
+
+        if(jsrfdr && !jsrfdr.exists) {
+            throw new UbtError("JsrNotFound",`JS runtime folder specified by ${opts.jsrFolder ? "`opts.jsrFolder`" : "`ctx.js.jsrFolder`"} does not exist: ${jsrfdr}`, { noTrace: true });
+            }
+
+        if(!opts.noLog) { log(objString(`Run JS Tool (${jsrfdr ? subpathArray(jsrfdr) : "PATH"}): ${subpath(scrpth)} `,args.map((arg)=>(arg.toString())))); }
+        return await runCmd(`${jsrfdr || ""}deno`,[
+            "run",
+            "--no-prompt",
+            "--no-npm",
+            ...(opts.allow || []).map((prm) => `--allow-${prm}`),
+            scrpth,
+            ...args,
+            ],opts.cwd,opts.errorPrefix||"JsTool",opts.errorMessage||`JavaScript tool failed (${subpath(scrpth)})`,
+            opts.logCommand,opts.returnOutput,opts.discardOutput);
+        }
+    catch(err) {
+        err = UbtError.wrap(err);
+        opts && err.optional.detail.push(objString("Command Options: ",opts));
+        throw err;
+        }
+    }
+
 /// Run JavaScript unit tests with the BDD package loaded.
 ///
 /// ------------------- | ----------------------------------------------------------------------------------------------
