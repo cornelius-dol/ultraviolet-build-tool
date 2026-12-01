@@ -659,6 +659,41 @@ async function runJdkTool(pgm,args=[],opts={}) {
         }
     }
 
+/// Run an arbitrary native O/S program.
+///
+/// ------------------- | ----------------------------------------------------------------------------------------------
+/// pgm                 | Program to run: a path (string or FsInfo) or a command name resolved via the O/S `PATH`.
+/// args                | Arguments to pass to the program. Defaults to `[]`.
+/// opts {              ||
+/// . cwd               | Current working directory when command is run. Defaults to project folder.
+/// . errorPrefix       | Prefix of the `UbtError` code; the exit code is appended. Default: `NativeTool`.
+/// . errorMessage      | Message of the `UbtError` thrown on non-zero exit. Default: `Native tool failed (<pgm>)`.
+/// . logCommand        | Whether to log the O/S command used. Default: `false`.
+/// . noLog             | Whether to suppress progress messages. Default: `false`.
+/// . discardOutput     | Whether to discard the command output as a string. Default: `false`.
+/// . returnOutput      | Whether to return the command output as a string. Default: `false`.
+/// . }                 ||
+/// =>                  | The combined stdout/stderr if `opts.returnOutput`, otherwise `undefined`.
+///
+/// Unlike `runGit`, `runJava` and `runJdkTool`, the program is not tied to a managed SDK folder. Availability and
+/// behavior depend on the host O/S, so builds using this are not guaranteed to be cross-platform. This is mainly for a
+/// temporary escape hatch and/or private projects or strictly heterogenous teams.
+exported      (runNativeTool);
+async function runNativeTool(pgm,args=[],opts={}) {
+    try {
+        pgm = pgm.toString();                                                                                           // convert FsInfo to path
+
+        if(!opts.noLog) { log(objString(`Run Native Tool: ${pgm} `,args.map((arg)=>(arg.toString())))); }
+        return await runCmd(pgm,args,opts.cwd,opts.errorPrefix||"NativeTool",opts.errorMessage||`Native tool failed (${pgm})`,
+            opts.logCommand,opts.returnOutput,opts.discardOutput);
+        }
+    catch(err) {
+        err = UbtError.wrap(err);
+        opts && err.optional.detail.push(objString("Command Options: ",opts));
+        throw err;
+        }
+    }
+
 /// Run a JavaScript file in a separate, isolated Deno process with explicit permissions.
 ///
 /// ------------------- | ----------------------------------------------------------------------------------------------
