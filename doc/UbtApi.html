@@ -23,7 +23,7 @@
     <header>
         <div class="title"><a href="index.html">Ultraviolet Build Tool</a></div>
         <div class="subtitle">Developer Documentation</div>
-        <div class="subtext">Version 1.06, Produced 2026-08-07</div>
+        <div class="subtext">Version 1.07, Produced 2026-12-01</div>
         <div class="page-links"><span title="Previous Page (Arrow Left)"><a class='prev' href='+UBT.html'>prev</a></span> <span title="Next Page (Arrow Right)"><a class='next' href='UbtEngine.html'>next</a></span></div>
     </header>
 
@@ -566,6 +566,122 @@
     </tr>
   </tbody>
 </table></div><p>Take care to ensure any tool used is provided for all JDK distributions used by any developer, and at least Linux, Mac, and Windows.</p>
+<h3 id="function-runnativetool-pgm-args-opts">async runNativeTool(pgm,args=[],opts={})<a href="index.html">index</a><a href="#top">top</a></h3>
+<p>Run an arbitrary native O/S program.</p>
+<div class="table"><table>
+  <tbody>
+    <tr>
+      <td>pgm </td>
+      <td>Program to run: a path (string or FsInfo) or a command name resolved via the O/S <code>PATH</code>.</td>
+    </tr>
+    <tr>
+      <td>args </td>
+      <td>Arguments to pass to the program. Defaults to <code>[]</code>.</td>
+    </tr>
+    <tr>
+      <td colspan="2">opts { </td>
+    </tr>
+    <tr>
+      <td>. cwd </td>
+      <td>Current working directory when command is run. Defaults to project folder.</td>
+    </tr>
+    <tr>
+      <td>. errorPrefix </td>
+      <td>Prefix of the <code>UbtError</code> code; the exit code is appended. Default: <code>NativeTool</code>.</td>
+    </tr>
+    <tr>
+      <td>. errorMessage </td>
+      <td>Message of the <code>UbtError</code> thrown on non-zero exit. Default: <code>Native tool failed (&lt;pgm&gt;)</code>.</td>
+    </tr>
+    <tr>
+      <td>. logCommand </td>
+      <td>Whether to log the O/S command used. Default: <code>false</code>.</td>
+    </tr>
+    <tr>
+      <td>. noLog </td>
+      <td>Whether to suppress progress messages. Default: <code>false</code>.</td>
+    </tr>
+    <tr>
+      <td>. discardOutput </td>
+      <td>Whether to discard the command output as a string. Default: <code>false</code>.</td>
+    </tr>
+    <tr>
+      <td>. returnOutput </td>
+      <td>Whether to return the command output as a string. Default: <code>false</code>.</td>
+    </tr>
+    <tr>
+      <td colspan="2">. } </td>
+    </tr>
+    <tr>
+      <td>=&gt; </td>
+      <td>The combined stdout/stderr if <code>opts.returnOutput</code>, otherwise <code>undefined</code>.</td>
+    </tr>
+  </tbody>
+</table></div><p>Unlike <code>runGit</code>, <code>runJava</code> and <code>runJdkTool</code>, the program is not tied to a managed SDK folder. Availability and behavior depend on the host O/S, so builds using this are not guaranteed to be cross-platform. This is mainly for a temporary escape hatch and/or private projects or strictly heterogenous teams.</p>
+<h3 id="function-runjstool-pgm-args-opts">async runJsTool(pgm,args=[],opts={})<a href="index.html">index</a><a href="#top">top</a></h3>
+<p>Run a JavaScript file in a separate, isolated Deno process with explicit permissions.</p>
+<div class="table"><table>
+  <tbody>
+    <tr>
+      <td>pgm </td>
+      <td>Script to run (path or FsInfo). Relative paths resolve against the project folder.</td>
+    </tr>
+    <tr>
+      <td>args </td>
+      <td>Arguments to pass to the script. Defaults to <code>[]</code>.</td>
+    </tr>
+    <tr>
+      <td colspan="2">opts { </td>
+    </tr>
+    <tr>
+      <td>. jsrFolder </td>
+      <td>JavaScript Runtime folder. Defaults to <code>ctx.js.jsrFolder</code>, then <code>deno</code> from the O/S <code>PATH</code>.</td>
+    </tr>
+    <tr>
+      <td>. allow </td>
+      <td>Deno permissions to grant, without the <code>--allow-</code> prefix (e.g. <code>[&quot;read&quot;,&quot;run=git,ssh&quot;]</code>).</td>
+    </tr>
+    <tr>
+      <td>. </td>
+      <td>Default: <code>[]</code> (all denied). Denied access fails immediately; Deno never prompts.</td>
+    </tr>
+    <tr>
+      <td>. cwd </td>
+      <td>Current working directory when command is run. Defaults to project folder.</td>
+    </tr>
+    <tr>
+      <td>. errorPrefix </td>
+      <td>Prefix of the <code>UbtError</code> code; the exit code is appended. Default: <code>JsTool</code>.</td>
+    </tr>
+    <tr>
+      <td>. errorMessage </td>
+      <td>Message of the <code>UbtError</code> thrown on non-zero exit. Default: <code>JavaScript tool failed (&lt;pgm&gt;)</code>.</td>
+    </tr>
+    <tr>
+      <td>. logCommand </td>
+      <td>Whether to log the O/S command used. Default: <code>false</code>.</td>
+    </tr>
+    <tr>
+      <td>. noLog </td>
+      <td>Whether to suppress progress messages. Default: <code>false</code>.</td>
+    </tr>
+    <tr>
+      <td>. discardOutput </td>
+      <td>Whether to discard the command output as a string. Default: <code>false</code>.</td>
+    </tr>
+    <tr>
+      <td>. returnOutput </td>
+      <td>Whether to return the command output as a string. Default: <code>false</code>.</td>
+    </tr>
+    <tr>
+      <td colspan="2">. } </td>
+    </tr>
+    <tr>
+      <td>=&gt; </td>
+      <td>The combined stdout/stderr if <code>opts.returnOutput</code>, otherwise <code>undefined</code>.</td>
+    </tr>
+  </tbody>
+</table></div><p>The script runs with <code>--no-prompt</code> and <code>--no-npm</code>, so it cannot import npm packages and cannot ask for more permissions than <code>opts.allow</code> grants. Remote (<code>https:</code>/<code>jsr:</code>) imports are not blocked.</p>
 <h3 id="function-runjstests-fils-args-opts">async runJsTests(fils,args=[],opts={})<a href="index.html">index</a><a href="#top">top</a></h3>
 <p>Run JavaScript unit tests with the BDD package loaded.</p>
 <div class="table"><table>
