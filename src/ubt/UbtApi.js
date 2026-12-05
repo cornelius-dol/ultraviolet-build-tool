@@ -797,6 +797,7 @@ async function runJsTests(fils,args=[],opts={}) {
             }).filter((elm) => (!!elm));
 
         tmpfil = await Deno.makeTempFile({ prefix: "UBT-ImportMap-", suffix: ".json", });
+        let out = [];
         for(let fil of fils) {
             log();
             heading2(`Run Tests for ${subpath(fil,srcpth)}`);
@@ -810,15 +811,16 @@ async function runJsTests(fils,args=[],opts={}) {
                     },(opts.imports || {})),
                  }));
             // deno-lint-ignore no-await-in-loop
-            return await runCmd(jsrfdr + "deno",[
+            out.push(await runCmd(jsrfdr + "deno",[
                 "run",
                 "--allow-all"   ,
                 "--log-level"   ,"info",
                 `--import-map=${tmpfil}`,
                 fil.path,
                 ...(args || []),
-                ],opts.cwd,"RunTests","JavaScript tests failed",opts.logCommand,opts.returnOutput,opts.discardOutput);
+                ],opts.cwd,"RunTests","JavaScript tests failed",opts.logCommand,opts.returnOutput,opts.discardOutput));
             }
+        return (opts.returnOutput ? out.join("\n\n") : undefined);
         }
     catch(err) {
         err = UbtError.wrap(err);
